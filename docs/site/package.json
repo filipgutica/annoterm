@@ -13,6 +13,7 @@
   "dependencies": {
     "@astrojs/react": "7.0.1",
     "@filipgutica/design-system": "1.0.66",
+    "@filipgutica/react-ui": "1.5.0",
     "astro": "7.3.6",
     "react": "19.3.1",
     "react-dom": "19.3.1"
