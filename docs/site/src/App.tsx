@@ -15,6 +15,7 @@ const headerLinks = [
 ];
 const navigation = [
   {
+    label: "On this page",
     items: [
       { label: "Install", href: "#install" },
       { label: "Start a review", href: "#review-title" },
@@ -33,52 +34,52 @@ const commands = [
     command: "annoterm export README.md --output feedback.md",
     description: (
       <>
-          Write feedback to a file. Export refuses to replace an existing file
-          unless you add <code>--force</code>.
-        </>
-      ),
-    },
-    {
-      command: "annoterm --annotations review.json README.md",
-      description:
-        "Choose a comment file, for example one you keep in the repository. Use --annotations with copy-feedback and export too.",
-    },
-  ];
-  const keys = [
-    {
-      command: "Ctrl+R",
-      description: "Switch between rendered mode and raw mode to edit the Markdown source.",
-    },
-    {
-      command: "Shift + arrow keys",
-      description: "Select text in raw mode.",
-    },
-    {
-      command: "Ctrl+K",
-      description: "Start a comment on the raw selection or the selected rendered block.",
-    },
-    {
-      command: "Ctrl+W",
-      description: "Focus the Comments panel. Use Up or Down to select a comment.",
-    },
-    {
-      command: "x",
-      description: "Resolve or reopen the selected comment in rendered mode or the Comments panel.",
-    },
-    { command: "Esc", description: "Return from the Comments panel to the document." },
-    { command: "Ctrl+S", description: "Save Markdown edits." },
-    { command: "Ctrl+Q", description: "Quit from either document mode." },
-  ];
+        Write feedback to a file. Export refuses to replace an existing file
+        unless you add <code>--force</code>.
+      </>
+    ),
+  },
+  {
+    command: "annoterm --annotations review.json README.md",
+    description:
+      "Choose a comment file, for example one you keep in the repository. Use --annotations with copy-feedback and export too.",
+  },
+];
+const keys = [
+  {
+    command: "Ctrl+R",
+    description: "Switch between rendered mode and raw mode to edit the Markdown source.",
+  },
+  {
+    command: "Shift + arrow keys",
+    description: "Select text in raw mode.",
+  },
+  {
+    command: "Ctrl+K",
+    description: "Start a comment on the raw selection or the selected rendered block.",
+  },
+  {
+    command: "Ctrl+W",
+    description: "Focus the Comments panel. Use Up or Down to select a comment.",
+  },
+  {
+    command: "x",
+    description: "Resolve or reopen the selected comment in rendered mode or the Comments panel.",
+  },
+  { command: "Esc", description: "Return from the Comments panel to the document." },
+  { command: "Ctrl+S", description: "Save Markdown edits." },
+  { command: "Ctrl+Q", description: "Quit from either document mode." },
+];
 
-  const captions: Readonly<Record<string, string>> = {
-    read: "Demo: the marker beside the paragraph shows the selected block.",
-    mark: "Demo: the dot marks the commented block. The Comments panel lists the comment as open, so it goes into the feedback.",
-    send: "Demo: each open comment becomes one section, with its lines, state, selected text, and ID. The agent can use the ID to say which comment each change answers.",
-  };
+const captions: Readonly<Record<string, string>> = {
+  read: "Demo: the marker beside the paragraph shows the selected block.",
+  mark: "Demo: the dot marks the commented block. The Comments panel lists the comment as open, so it goes into the feedback.",
+  send: "Demo: each open comment becomes one section, with its lines, state, selected text, and ID. The agent can use the ID to say which comment each change answers.",
+};
 
-  export default function App() {
-    return (
-      <>
+export default function App() {
+  return (
+    <>
       <SkipLink />
       <div className="fg-site-docs">
         <SiteHeader project="annoterm" links={headerLinks} />

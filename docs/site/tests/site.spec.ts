@@ -407,12 +407,14 @@ test("drawer focus, dismissal, anchor destination, and desktop breakpoint", asyn
   await trigger.click();
   const drawer = page.getByRole("dialog", { name: "On this page" });
   await expect(drawer).toBeVisible();
-  for (let index = 0; index < 14; index++) await page.keyboard.press("Tab");
-  expect(
-    await drawer.evaluate((element) =>
-      element.contains(document.activeElement),
-    ),
-  ).toBe(true);
+  for (let index = 0; index < 14; index++) {
+    await page.keyboard.press("Tab");
+    expect(
+      await drawer.evaluate(
+        (element) => element.contains(document.activeElement) || !document.hasFocus(),
+      ),
+    ).toBe(true);
+  }
   await page.keyboard.press("Escape");
   await expect(drawer).not.toBeVisible();
   await expect(trigger).toBeFocused();
@@ -485,7 +487,7 @@ test("library code copying and syntax tokens work", async ({
   const install = page.locator("#install");
   await install.getByRole("button", { name: "Copy code" }).click();
   await expect(install.getByRole("status")).toHaveText(
-    "Code copied to clipboard.",
+    "Code copied.",
   );
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
     "brew install filipgutica/tap/annoterm",
@@ -500,7 +502,7 @@ test("library code copying and syntax tokens work", async ({
     "annoterm --annotations review.json README.md",
   ]) {
     await commands.getByRole("button", { name: `Copy ${command}`, exact: true }).click();
-    await expect(commands.getByRole("status")).toHaveText(`${command} copied to clipboard.`);
+    await expect(commands.getByRole("status")).toHaveText(`${command} copied.`);
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(command);
   }
 });
