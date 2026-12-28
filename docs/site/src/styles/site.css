@@ -49,3 +49,6 @@ main > .stage {
   align-items: center;
   min-height: var(--control-touch);
 }
+
+/* The drawer's title already says it. */
+dialog .fg-site-rail__group-label { display: none; }

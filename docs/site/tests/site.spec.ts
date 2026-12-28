@@ -313,6 +313,16 @@ test("initial deep links settle after all-capture SSR becomes tabs", async ({
   ).toHaveAttribute("aria-current", "location");
 });
 
+test("the skip link scrolls back to the start of the content", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 640 });
+  await load(page, "#keys-title");
+  await expectAtNativeAnchor(page, "keys-title");
+  await page.getByRole("link", { name: "Skip to content" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#main$/);
+  await expectAtNativeAnchor(page, "main");
+});
+
 test("capture deep links and hash history reveal the requested tab", async ({
   page,
 }) => {
@@ -407,6 +417,7 @@ test("drawer focus, dismissal, anchor destination, and desktop breakpoint", asyn
   await trigger.click();
   const drawer = page.getByRole("dialog", { name: "On this page" });
   await expect(drawer).toBeVisible();
+  await expect(drawer.getByText("On this page", { exact: true }).filter({ visible: true })).toHaveCount(1);
   for (let index = 0; index < 14; index++) {
     await page.keyboard.press("Tab");
     expect(
