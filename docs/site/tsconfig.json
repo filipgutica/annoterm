@@ -2,7 +2,8 @@
   "extends": "astro/tsconfigs/strict",
   "compilerOptions": {
     "types": ["astro/client", "node"],
-    "ignoreDeprecations": "6.0"
+    "jsx": "react-jsx",
+    "jsxImportSource": "react"
   },
   "include": [".astro/types.d.ts", "src/**/*", "tests/**/*", "playwright.config.ts"],
   "exclude": ["dist"]

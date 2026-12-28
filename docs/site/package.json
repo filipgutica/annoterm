@@ -5,24 +5,24 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "check": "astro check && vue-tsc --noEmit",
+    "check": "astro check && tsc --noEmit",
     "build": "astro build",
     "preview": "astro preview",
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@astrojs/vue": "7.0.3",
-    "@filipgutica/ui": "3.0.0",
+    "@astrojs/react": "7.0.1",
+    "@filipgutica/design-system": "1.0.66",
     "astro": "7.3.6",
-    "vue": "3.5.43"
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.10",
     "@playwright/test": "1.63.0",
-    "@tailwindcss/vite": "4.3.3",
     "@types/node": "22.20.5",
-    "tailwindcss": "4.3.3",
-    "typescript": "6.0.3",
-    "vue-tsc": "3.3.14"
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "typescript": "6.0.3"
   }
 }

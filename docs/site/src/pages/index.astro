@@ -1,18 +1,7 @@
 ---
-import App from '../App.vue';
-import libraryThemeCss from '@filipgutica/ui/theme.css?raw';
-import sitePaletteCss from '@filipgutica/ui/themes/graphite-indigo.css?raw';
-import { siteThemeBootScript } from '@filipgutica/ui/site';
+import { siteThemeBootScript } from '@filipgutica/react-ui/site';
+import App from '../App';
 import '../styles/site.css';
-import siteCss from '../styles/site.css?raw';
-
-// Keep the library roles and page branding consistent without the theme boot script.
-const darkTokens = [libraryThemeCss, sitePaletteCss, siteCss].map((css) => {
-  const tokens = css.match(/:root\.dark\s*\{([^}]+)\}/)?.[1];
-  if (!tokens) throw new Error('The dark theme tokens are missing.');
-  return tokens;
-}).join('\n');
-const noScriptDarkCss = `@media (prefers-color-scheme: dark) { :root:not(.dark) { ${darkTokens} } }`;
 ---
 <!doctype html>
 <html lang="en">
@@ -33,7 +22,6 @@ const noScriptDarkCss = `@media (prefers-color-scheme: dark) { :root:not(.dark) 
     />
 
     <script is:inline set:html={siteThemeBootScript}></script>
-    <noscript><style is:global set:html={noScriptDarkCss}></style></noscript>
   </head>
   <body>
     <App client:load />
