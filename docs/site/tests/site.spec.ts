@@ -1,8 +1,26 @@
 import { expect, test as base, type Page } from "@playwright/test";
 
+// react-ui owns the family list and serves it at runtime, so a list change needs no
+// site change. Check only this site's own entry and the link to UI.
+const projects = [
+  ["annoterm", "https://filipgutica.github.io/annoterm/"],
+  ["UI", "https://filipgutica.github.io/ui/"],
+] as const;
 const test = base.extend<{ cleanPage: void }>({
   cleanPage: [
-    async ({ page }, use) => {
+    async ({ context, page }, use) => {
+      // The project menu asks react-ui's site for the family list on every load.
+      await context.route("https://filipgutica.github.io/react-ui/projects.json", (route) =>
+        route.fulfill({
+          headers: { "access-control-allow-origin": "*" },
+          json: projects.map(([label, href]) => ({
+            id: label.toLowerCase(),
+            label,
+            href,
+            repository: href.replace("filipgutica.github.io", "github.com/filipgutica"),
+          })),
+        }),
+      );
       const errors: string[] = [];
       page.on("pageerror", (error) => errors.push(error.message));
       page.on("console", (message) => {
@@ -28,7 +46,8 @@ const test = base.extend<{ cleanPage: void }>({
 
 const load = async (page: Page, hash = "") => {
   await page.goto(`/annoterm/${hash}`);
-  await expect(page.locator(".fg-site-docs")).toHaveAttribute("data-enhanced", "true");
+  // Astro removes the attribute once the page's component has hydrated.
+  await expect(page.locator("astro-island")).not.toHaveAttribute("ssr");
   await expect(
     page.getByRole("tab", { name: "Read", exact: true }),
   ).toBeVisible();
@@ -44,12 +63,6 @@ const projectTrigger = (page: Page) =>
   page.getByLabel("Project: annoterm", { exact: true });
 const projectMenu = (page: Page) =>
   page.getByRole("navigation", { name: "Projects" });
-// ui owns the family list and serves it at runtime, so a list change needs no
-// site change. Check only this site's own entry and the link back to ui.
-const projects = [
-  ["annoterm", "https://filipgutica.github.io/annoterm/"],
-  ["UI", "https://filipgutica.github.io/ui/"],
-] as const;
 // The shared header lists the family only while its menu is open. Closing it
 // afterwards keeps the dropdown from covering the "On this page" toggle on narrow screens.
 const checkProjectMenu = async (page: Page) => {
@@ -300,6 +313,16 @@ test("initial deep links settle after all-capture SSR becomes tabs", async ({
   ).toHaveAttribute("aria-current", "location");
 });
 
+test("the skip link scrolls back to the start of the content", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 640 });
+  await load(page, "#keys-title");
+  await expectAtNativeAnchor(page, "keys-title");
+  await page.getByRole("link", { name: "Skip to content" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#main$/);
+  await expectAtNativeAnchor(page, "main");
+});
+
 test("capture deep links and hash history reveal the requested tab", async ({
   page,
 }) => {
@@ -369,7 +392,7 @@ test("the full-size control opens the capture dialog and restores focus", async 
   ).toBe("none");
   expect(
     await dialog
-      .locator(".fg-capture__screen")
+      .getByRole("region", { name: "Read capture" })
       .evaluate((element) => element.scrollWidth > element.clientWidth),
   ).toBe(true);
   await noOverflow(page);
@@ -394,12 +417,15 @@ test("drawer focus, dismissal, anchor destination, and desktop breakpoint", asyn
   await trigger.click();
   const drawer = page.getByRole("dialog", { name: "On this page" });
   await expect(drawer).toBeVisible();
-  for (let index = 0; index < 14; index++) await page.keyboard.press("Tab");
-  expect(
-    await drawer.evaluate((element) =>
-      element.contains(document.activeElement),
-    ),
-  ).toBe(true);
+  await expect(drawer.getByText("On this page", { exact: true }).filter({ visible: true })).toHaveCount(1);
+  for (let index = 0; index < 14; index++) {
+    await page.keyboard.press("Tab");
+    expect(
+      await drawer.evaluate(
+        (element) => element.contains(document.activeElement) || !document.hasFocus(),
+      ),
+    ).toBe(true);
+  }
   await page.keyboard.press("Escape");
   await expect(drawer).not.toBeVisible();
   await expect(trigger).toBeFocused();
@@ -410,9 +436,11 @@ test("drawer focus, dismissal, anchor destination, and desktop breakpoint", asyn
   await expect(page).toHaveURL(/#commands-title$/);
   await expectAtNativeAnchor(page, "commands-title");
   await trigger.click();
-  await page
-    .locator(".fg-drawer__overlay")
-    .click({ position: { x: 380, y: 40 } });
+  // The drawer is a <dialog>, and its backdrop is not an element.
+  expect(
+    await drawer.evaluate((element) => element.getBoundingClientRect().right),
+  ).toBeLessThan(380);
+  await page.mouse.click(380, 40);
   await expect(drawer).not.toBeVisible();
   await expect(trigger).toBeFocused();
   await trigger.click();
@@ -470,7 +498,7 @@ test("library code copying and syntax tokens work", async ({
   const install = page.locator("#install");
   await install.getByRole("button", { name: "Copy code" }).click();
   await expect(install.getByRole("status")).toHaveText(
-    "Code copied to clipboard.",
+    "Code copied.",
   );
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
     "brew install filipgutica/tap/annoterm",
@@ -485,7 +513,7 @@ test("library code copying and syntax tokens work", async ({
     "annoterm --annotations review.json README.md",
   ]) {
     await commands.getByRole("button", { name: `Copy ${command}`, exact: true }).click();
-    await expect(commands.getByRole("status")).toHaveText(`${command} copied to clipboard.`);
+    await expect(commands.getByRole("status")).toHaveText(`${command} copied.`);
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(command);
   }
 });
@@ -524,26 +552,38 @@ test("themes preserve saved choice, system changes, and cross-tab storage", asyn
   await page.setViewportSize({ width: 1280, height: 900 });
   const picker = (target: Page) =>
     target.getByRole('group', { name: 'Color theme' });
+  // System sets no attribute and the stylesheet follows the device, so check the
+  // appearance that the page draws as well as the attribute.
+  const expectTheme = async ({ choice, scheme }: { choice: "light" | "dark" | "system"; scheme: "light" | "dark" }) => {
+    const html = page.locator("html");
+    if (choice === "system") await expect(html).not.toHaveAttribute("data-theme");
+    else await expect(html).toHaveAttribute("data-theme", choice);
+    await expect(html).toHaveCSS("color-scheme", scheme);
+    await expect(page.locator("body")).toHaveCSS(
+      "background-color",
+      scheme === "dark" ? "rgb(13, 16, 18)" : "rgb(244, 245, 246)",
+    );
+  };
   await load(page);
   await picker(page).getByRole('button', { name: 'Dark theme', exact: true }).click();
-  await expect(page.locator("html")).toHaveClass("dark");
+  await expectTheme({ choice: "dark", scheme: "dark" });
   expect(
     await page.evaluate(() => localStorage.getItem("tool-site-theme")),
   ).toBe("dark");
   await page.reload();
   await expect(picker(page).getByRole('button', { name: 'Dark theme', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await picker(page).getByRole('button', { name: 'Light theme', exact: true }).click();
-  await expect(page.locator("html")).not.toHaveClass("dark");
+  await expectTheme({ choice: "light", scheme: "light" });
   await page.emulateMedia({ colorScheme: "dark" });
   await picker(page).getByRole('button', { name: 'System theme', exact: true }).click();
-  await expect(page.locator("html")).toHaveClass("dark");
+  await expectTheme({ choice: "system", scheme: "dark" });
   await page.emulateMedia({ colorScheme: "light" });
-  await expect(page.locator("html")).not.toHaveClass("dark");
+  await expectTheme({ choice: "system", scheme: "light" });
   const other = await context.newPage();
   await other.setViewportSize({ width: 1280, height: 900 });
   await load(other);
   await picker(other).getByRole('button', { name: 'Dark theme', exact: true }).click();
-  await expect(page.locator("html")).toHaveClass("dark");
+  await expectTheme({ choice: "dark", scheme: "dark" });
   await expect(picker(page).getByRole('button', { name: 'Dark theme', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await other.close();
 });

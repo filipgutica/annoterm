@@ -1,27 +1,15 @@
-@layer base, components, utilities;
-
-@import "tailwindcss/utilities.css" source(none);
-@import "@filipgutica/ui/theme.css";
-@import "@filipgutica/ui/components.css";
-@import "@filipgutica/ui/themes/graphite-indigo.css";
-@import "@filipgutica/ui/site.css";
+@import "@filipgutica/react-ui/tokens.css";
+@import "@filipgutica/design-system/fonts.css";
+@import "@filipgutica/react-ui/styles.css";
+@import "@filipgutica/react-ui/site.css";
 
 :root {
   --color-project: #0d7468;
   --color-project-dark: #5cc8b8;
 }
-:root.dark {
-  --color-project: #5cc8b8;
-  --color-project-dark: #5cc8b8;
-}
 
 /* The fg-site-docs shell owns the frame, rail, footer, element base, kbd, legend, and
  * capture palette. This file keeps only the composition of this page. */
-@layer base {
-  html {
-    scroll-behavior: smooth;
-  }
-}
 main > section:not(.fg-site-hero) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -61,8 +49,6 @@ main > .stage {
   align-items: center;
   min-height: var(--control-touch);
 }
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-}
+
+/* The drawer's title already says it. */
+dialog .fg-site-rail__group-label { display: none; }
