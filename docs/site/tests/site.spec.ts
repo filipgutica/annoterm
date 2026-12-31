@@ -1,10 +1,10 @@
 import { expect, test as base, type Page } from "@playwright/test";
 
 // react-ui owns the family list and serves it at runtime, so a list change needs no
-// site change. Check only this site's own entry and the link to UI.
+// site change. Check only this site's own entry and the link to React UI.
 const projects = [
   ["annoterm", "https://filipgutica.github.io/annoterm/"],
-  ["UI", "https://filipgutica.github.io/ui/"],
+  ["React UI", "https://filipgutica.github.io/react-ui/"],
 ] as const;
 const test = base.extend<{ cleanPage: void }>({
   cleanPage: [
